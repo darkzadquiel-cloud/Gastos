@@ -320,18 +320,25 @@
 
       <!-- Disponible Diario -->
       <div class="glass-panel glass-card-hover rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-1">
           <div class="flex items-center gap-2">
             <span class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-400">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </span>
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Cupo Diario</span>
           </div>
-          <span id="kpi-days-left-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/[0.06] text-slate-300 border border-white/10">31 días</span>
+          <div class="flex items-center gap-1">
+            <button onclick="editDailyAllowance()" class="text-[11px] text-indigo-300 hover:text-indigo-200 font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 px-2 py-1 rounded-lg transition" title="Fijar cupo diario manual">
+              Editar
+            </button>
+            <button id="reset-daily-btn" onclick="resetDailyAllowance()" class="hidden text-[11px] text-rose-300 hover:text-rose-200 font-semibold bg-rose-500/15 hover:bg-rose-500/25 px-2 py-1 rounded-lg transition" title="Volver al cálculo automático">
+              Auto
+            </button>
+          </div>
         </div>
         <div class="my-3">
           <div id="kpi-daily-allowance" class="text-2xl sm:text-3xl font-extrabold font-mono text-sky-400 tracking-tight">$27.419</div>
-          <p id="kpi-daily-sub" class="text-xs text-slate-400 mt-1">Margen sugerido por día restante</p>
+          <p id="kpi-daily-sub" class="text-xs text-slate-400 mt-1">Margen sugerido (<span id="kpi-days-left-badge" class="text-slate-300 font-medium">31 días rest.</span>)</p>
         </div>
         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-white/[0.07]">
           <span>Gasto hoy:</span>
@@ -503,17 +510,60 @@
   <!-- MODAL: ABONAR A META DE AHORRO -->
   <div id="deposit-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Abonar a Meta de Ahorro</h3>
+        <button onclick="closeModal('deposit-modal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitDeposit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Meta Destino</label>
+          <select id="deposit-goal-select" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Monto a Abonar (CLP)</label>
+          <input type="number" id="deposit-amount" min="1" required placeholder="50000" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nota (Opcional)</label>
+          <input type="text" id="deposit-note" placeholder="Ej: Aporte quincena" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('deposit-modal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">Confirmar Abono</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA / EDITAR META DE AHORRO -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="goal-modal-title" class="text-lg font-bold text-white">Nueva Meta de Ahorro</h3>
+        <button onclick="closeModal('goal-modal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="saveGoalForm(event)" class="space-y-4">
+        <input type="hidden" id="goal-edit-id" />
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Nombre de la Meta</label>
+          <input type="text" id="goal-name" required placeholder="Ej: Ampliación 2° Piso" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-gray-400 mb-1">Ahorro Inicial (CLP)</label>
-            <input type="number" id="goal-current" min="0" value="0" required class="w-full bg-[#0f1115] border border-[#2b303b] rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+            <label class="block text-xs font-medium text-slate-400 mb-1">Monto Objetivo (CLP)</label>
+            <input type="number" id="goal-target" min="1" required placeholder="3500000" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Ahorro Inicial (CLP)</label>
+            <input type="number" id="goal-current" min="0" value="0" required class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-400 mb-1">Palabras clave para detección IA (separadas por coma)</label>
-          <input type="text" id="goal-keywords" placeholder="ampliación, segundo piso, obra, materiales" class="w-full bg-[#0f1115] border border-[#2b303b] rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          <label class="block text-xs font-medium text-slate-400 mb-1">Palabras clave para detección IA (separadas por coma)</label>
+          <input type="text" id="goal-keywords" placeholder="ampliación, segundo piso, obra, materiales" class="w-full bg-[#0f1115] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
         <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('goal-modal')" class="px-4 py-2 rounded-xl bg-[#0f1115] text-gray-300 text-sm">Cancelar</button>
+          <button type="button" onclick="closeModal('goal-modal')" class="px-4 py-2 rounded-xl bg-white/5 text-slate-300 text-sm">Cancelar</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">Guardar Meta</button>
         </div>
       </form>
@@ -733,6 +783,7 @@
       budgets: {
         '2027-01': 850000
       },
+      customDailyLimits: {},
       goals: [
         {
           id: 'goal-1',
@@ -1415,35 +1466,36 @@ Texto del usuario: "${text}"`;
 
       document.getElementById('kpi-spent').textContent = formatCLP(totalSpent);
       const pctBadge = document.getElementById('kpi-spent-pct');
-      pctBadge.textContent = `${pct}%`;
-      pctBadge.className = `text-xs font-mono font-semibold px-2 py-0.5 rounded-md ${
-        pct > 95 ? 'bg-red-500/15 text-red-400' : pct > 75 ? 'bg-amber-500/15 text-amber-400' : 'bg-blue-500/15 text-blue-400'
-      }`;
-
-      document.getElementById('kpi-remaining-budget').textContent =
-        remainingBudget >= 0
-          ? `Quedan ${formatCLP(remainingBudget)} de presupuesto`
-          : `Excedido por ${formatCLP(Math.abs(remainingBudget))}`;
-
-      document.getElementById('kpi-tx-count').textContent = `${expenses.length} gasto${expenses.length === 1 ? '' : 's'} registrado${expenses.length === 1 ? '' : 's'}`;
-      const avg = expenses.length > 0 ? Math.round(totalSpent / expenses.length) : 0;
-      document.getElementById('kpi-avg-expense').textContent = `Prom: ${formatCLP(avg)}`;
-
-      // Disponible diario según días restantes del mes
+      // Disponible diario según días restantes del mes o tope manual
       const [yStr, mStr] = month.split('-');
       const totalDaysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate();
       const selectedDayNum = appState.selectedDate.startsWith(month)
         ? parseInt(appState.selectedDate.split('-')[2], 10)
         : 1;
       const daysLeft = Math.max(1, totalDaysInMonth - selectedDayNum + 1);
-      const dailyAllowance = remainingBudget > 0 ? Math.floor(remainingBudget / daysLeft) : 0;
-
-      document.getElementById('kpi-days-left-badge').textContent = `${daysLeft} día${daysLeft === 1 ? '' : 's'} rest.`;
-      document.getElementById('kpi-daily-allowance').textContent = formatCLP(dailyAllowance);
+      const autoDailyAllowance = remainingBudget > 0 ? Math.floor(remainingBudget / daysLeft) : 0;
 
       const spentToday = expenses
         .filter(t => t.date === appState.selectedDate)
         .reduce((sum, t) => sum + t.amount, 0);
+
+      const customDaily = appState.customDailyLimits && appState.customDailyLimits[month];
+      const resetDailyBtn = document.getElementById('reset-daily-btn');
+      const dailySub = document.getElementById('kpi-daily-sub');
+
+      if (typeof customDaily === 'number') {
+        const remainingToday = customDaily - spentToday;
+        document.getElementById('kpi-daily-allowance').textContent = formatCLP(remainingToday);
+        document.getElementById('kpi-daily-allowance').className = `text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${remainingToday < 0 ? 'text-rose-400' : 'text-sky-400'}`;
+        dailySub.innerHTML = `Tope fijo: <span class="font-mono text-slate-200">${formatCLP(customDaily)}/día</span>`;
+        if (resetDailyBtn) resetDailyBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('kpi-daily-allowance').textContent = formatCLP(autoDailyAllowance);
+        document.getElementById('kpi-daily-allowance').className = 'text-2xl sm:text-3xl font-extrabold font-mono text-sky-400 tracking-tight';
+        dailySub.innerHTML = `Cálculo automático (<span id="kpi-days-left-badge" class="text-slate-300 font-medium">${daysLeft} día${daysLeft === 1 ? '' : 's'} rest.</span>)`;
+        if (resetDailyBtn) resetDailyBtn.classList.add('hidden');
+      }
+
       document.getElementById('kpi-spent-today').textContent = formatCLP(spentToday);
 
       // Ahorro acumulado total y progreso global de metas
@@ -1738,177 +1790,38 @@ Texto del usuario: "${text}"`;
       });
     }
 
-    function openDepositModal(preselectedGoalId = '') {
-      const select = document.getElementById('deposit-goal-select');
-      if (appState.goals.length === 0) {
-        showToast('Primero crea una meta de ahorro.', 'info');
-        openNewGoalModal();
-        return;
-      }
-      select.innerHTML = appState.goals
-        .map(g => `<option value="${g.id}" ${g.id === preselectedGoalId ? 'selected' : ''}>${escapeHtml(g.name)} (${formatCLP(g.current)} / ${formatCLP(g.target)})</option>`)
-        .join('');
-      document.getElementById('deposit-amount').value = '';
-      document.getElementById('deposit-note').value = '';
-      document.getElementById('deposit-modal').classList.remove('hidden');
-    }
-
-    function submitDeposit(e) {
-      e.preventDefault();
-      const goalId = document.getElementById('deposit-goal-select').value;
-      const amount = parseInt(document.getElementById('deposit-amount').value, 10);
-      const note = document.getElementById('deposit-note').value.trim();
-      const goal = appState.goals.find(g => g.id === goalId);
-      if (!goal || isNaN(amount) || amount <= 0) return;
-
-      goal.current += amount;
-      appState.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        date: appState.selectedDate,
-        type: 'saving',
-        desc: note || `Abono a ${goal.name}`,
-        amount,
-        category: 'Ahorro / Meta',
-        goalId: goal.id
-      });
-
-      saveState();
-      closeModal('deposit-modal');
-      renderAll();
-      showToast(`+${formatCLP(amount)} abonados a "${goal.name}"`, 'success');
-    }
-
-    function openNewGoalModal() {
-      document.getElementById('goal-modal-title').textContent = 'Nueva Meta de Ahorro';
-      document.getElementById('goal-edit-id').value = '';
-      document.getElementById('goal-name').value = '';
-      document.getElementById('goal-target').value = '';
-      document.getElementById('goal-current').value = '0';
-      document.getElementById('goal-keywords').value = '';
-      document.getElementById('goal-modal').classList.remove('hidden');
-    }
-
-    function openEditGoalModal(goalId) {
-      const goal = appState.goals.find(g => g.id === goalId);
-      if (!goal) return;
-      document.getElementById('goal-modal-title').textContent = 'Editar Meta de Ahorro';
-      document.getElementById('goal-edit-id').value = goal.id;
-      document.getElementById('goal-name').value = goal.name;
-      document.getElementById('goal-target').value = goal.target;
-      document.getElementById('goal-current').value = goal.current;
-      document.getElementById('goal-keywords').value = (goal.keywords || []).join(', ');
-      document.getElementById('goal-modal').classList.remove('hidden');
-    }
-
-    function saveGoalForm(e) {
-      e.preventDefault();
-      const editId = document.getElementById('goal-edit-id').value;
-      const name = document.getElementById('goal-name').value.trim();
-      const target = parseInt(document.getElementById('goal-target').value, 10);
-      const current = parseInt(document.getElementById('goal-current').value, 10) || 0;
-      const keywords = document.getElementById('goal-keywords').value
-        .split(',')
-        .map(k => k.trim().toLowerCase())
-        .filter(Boolean);
-
-      if (!name || isNaN(target) || target <= 0) return;
-
-      if (editId) {
-        const goal = appState.goals.find(g => g.id === editId);
-        if (goal) {
-          goal.name = name;
-          goal.target = target;
-          goal.current = current;
-          goal.keywords = keywords;
-        }
-        showToast('Meta actualizada', 'success');
-      } else {
-        appState.goals.push({
-          id: 'goal-' + Date.now(),
-          name,
-          target,
-          current,
-          keywords
-        });
-        showToast('Nueva meta creada', 'success');
-      }
-
-      saveState();
-      closeModal('goal-modal');
-      renderAll();
-    }
-
-    function deleteGoal(goalId) {
-      const goal = appState.goals.find(g => g.id === goalId);
-      if (!goal) return;
+    function editDailyAllowance() {
+      const month = appState.selectedMonth;
+      if (!appState.customDailyLimits) appState.customDailyLimits = {};
+      const currentVal = appState.customDailyLimits[month] ?? 15000;
       openCustomDialog({
-        title: 'Eliminar Meta',
-        message: `¿Seguro que deseas eliminar la meta "${goal.name}"? Los movimientos históricos permanecerán en la tabla.`,
-        confirmText: 'Eliminar',
-        onConfirm: () => {
-          appState.goals = appState.goals.filter(g => g.id !== goalId);
-          saveState();
-          renderAll();
-          showToast('Meta eliminada', 'info');
-        }
-      });
-    }
-
-    function toggleHabit(habitId) {
-      const dateStr = appState.selectedDate;
-      if (!appState.habitLogs[dateStr]) appState.habitLogs[dateStr] = [];
-      const idx = appState.habitLogs[dateStr].indexOf(habitId);
-      if (idx >= 0) {
-        appState.habitLogs[dateStr].splice(idx, 1);
-      } else {
-        appState.habitLogs[dateStr].push(habitId);
-      }
-      saveState();
-      renderHabits();
-    }
-
-    function addNewHabitPrompt() {
-      openCustomDialog({
-        title: 'Nuevo Hábito Diario',
-        message: 'Escribe el nombre del hábito diario que quieres medir:',
+        title: `Cupo Diario de ${formatMonthName(month)}`,
+        message: 'Fija un tope diario manual en CLP (o pon 0 para dejarlo en cero):',
         showInput: true,
-        defaultValue: '',
-        confirmText: 'Agregar',
+        defaultValue: String(currentVal),
+        confirmText: 'Fijar Cupo',
         onConfirm: (val) => {
-          const clean = String(val).trim();
-          if (!clean) return;
-          appState.habits.push({
-            id: 'hab-' + Date.now(),
-            name: clean,
-            keywords: clean.toLowerCase().split(/\s+/).filter(w => w.length > 3)
-          });
-          saveState();
-          renderHabits();
-          showToast('Hábito agregado', 'success');
+          const cleaned = String(val).replace(/\D/g, '');
+          const parsed = cleaned === '' ? NaN : parseInt(cleaned, 10);
+          if (!isNaN(parsed) && parsed >= 0) {
+            appState.customDailyLimits[month] = parsed;
+            saveState();
+            renderAll();
+            showToast(`Cupo diario fijado en ${formatCLP(parsed)}`, 'success');
+          } else {
+            showToast('Ingresa un monto válido.', 'error');
+          }
         }
       });
     }
 
-    function deleteHabit(habitId) {
-      appState.habits = appState.habits.filter(h => h.id !== habitId);
-      saveState();
-      renderHabits();
-    }
-
-    function toggleTxCategoryFields() {
-      const type = document.getElementById('tx-type').value;
-      const catWrap = document.getElementById('tx-category-wrapper');
-      const goalWrap = document.getElementById('tx-goal-wrapper');
-      if (type === 'saving') {
-        catWrap.classList.add('hidden');
-        goalWrap.classList.remove('hidden');
-        const goalSel = document.getElementById('tx-goal-id');
-        goalSel.innerHTML = appState.goals
-          .map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`)
-          .join('');
-      } else {
-        catWrap.classList.remove('hidden');
-        goalWrap.classList.add('hidden');
+    function resetDailyAllowance() {
+      const month = appState.selectedMonth;
+      if (appState.customDailyLimits && month in appState.customDailyLimits) {
+        delete appState.customDailyLimits[month];
+        saveState();
+        renderAll();
+        showToast('Cupo diario restablecido a cálculo automático', 'info');
       }
     }
 
@@ -2353,81 +2266,56 @@ Datos JSON: ${JSON.stringify(summaryData)}`;
     // =========================================================================
     // INICIALIZACIÓN Y EVENTOS DE FECHA
     // =========================================================================
-    function syncDateSelectors() {
-      const monthSel = document.getElementById('month-selector');
-      const dateInput = document.getElementById('entry-date');
-      monthSel.value = appState.selectedMonth;
-      dateInput.value = appState.selectedDate;
+    // MANIFEST PWA DINÁMICO (INSTALACIÓN EN MÓVIL SIN BARRA DE URL)
+    // =========================================================================
+    function initDynamicPWAManifest() {
+      try {
+        const currentUrl = window.location.href.split('#')[0];
+        const scopeUrl = currentUrl.substring(0, currentUrl.lastIndexOf('/') + 1) || '/';
+        const svgIcon = "data:image/svg+xml," + encodeURIComponent(
+          "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
+          "<rect width='512' height='512' rx='112' fill='#0f172a'/>" +
+          "<path d='M280 96L128 288h112l-24 128 152-192H256l24-128z' fill='#38bdf8'/>" +
+          "</svg>"
+        );
+
+        const manifest = {
+          id: currentUrl,
+          name: 'Control Diario IA',
+          short_name: 'Control IA',
+          start_url: currentUrl,
+          scope: scopeUrl,
+          display: 'standalone',
+          display_override: ['standalone', 'fullscreen'],
+          orientation: 'portrait',
+          background_color: '#090b10',
+          theme_color: '#090b10',
+          icons: [
+            {
+              src: svgIcon,
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            },
+            {
+              src: svgIcon,
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const encodedManifest = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = encodedManifest;
+        document.head.appendChild(link);
+      } catch (e) {
+        console.warn('No se pudo generar manifest dinámico:', e);
+      }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      initDynamicPWAManifest();
-      loadSecurityState();
-      loadState();
-      syncDateSelectors();
-
-      // Soporte de teclado físico cuando la pantalla de bloqueo está abierta
-      document.addEventListener('keydown', (e) => {
-        const lockOverlay = document.getElementById('lock-screen-overlay');
-        if (!lockOverlay || lockOverlay.classList.contains('hidden')) return;
-        if (/^[0-9]$/.test(e.key)) {
-          appendLockPin(e.key);
-        } else if (e.key === 'Backspace') {
-          backspaceLockPin();
-        } else if (e.key === 'Escape') {
-          clearLockPin();
-        }
-      });
-
-      const monthSel = document.getElementById('month-selector');
-      const dateInput = document.getElementById('entry-date');
-      const quickInput = document.getElementById('quick-ai-input');
-
-      monthSel.addEventListener('change', (e) => {
-        appState.selectedMonth = e.target.value;
-        if (!appState.budgets[appState.selectedMonth]) {
-          appState.budgets[appState.selectedMonth] = 850000;
-        }
-        // Ajustar fecha seleccionada al día 01 del nuevo mes si no coincide
-        if (!appState.selectedDate.startsWith(appState.selectedMonth)) {
-          appState.selectedDate = `${appState.selectedMonth}-01`;
-          dateInput.value = appState.selectedDate;
-        }
-        saveState();
-        renderAll();
-      });
-
-      dateInput.addEventListener('change', (e) => {
-        if (!e.target.value) return;
-        appState.selectedDate = e.target.value;
-        const newMonth = appState.selectedDate.slice(0, 7);
-        if (newMonth !== appState.selectedMonth) {
-          appState.selectedMonth = newMonth;
-          monthSel.value = newMonth;
-          if (!appState.budgets[newMonth]) {
-            appState.budgets[newMonth] = 850000;
-          }
-        }
-        saveState();
-        renderAll();
-      });
-
-      quickInput.addEventListener('input', () => {
-        const clearBtn = document.getElementById('clear-input-btn');
-        if (quickInput.value.trim().length > 0) {
-          clearBtn.classList.remove('hidden');
-        } else {
-          clearBtn.classList.add('hidden');
-        }
-      });
-
-      renderAll();
-
-      // Si el bloqueo está activado, mostrar pantalla de bloqueo al iniciar
-      if (securityState.enabled && securityState.pinHash) {
-        lockAppNow();
-      }
-    });
-  </script>
-</body>
-</html>
+    // =========================================================================
+    // SISTEMA DE SEGURIDAD: PIN (SHA-256) + BIOMETRÍA WEBAUTHN (PASSKEYS)
+// ... existing code ... -->
