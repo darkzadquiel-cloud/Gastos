@@ -2317,5 +2317,238 @@ Datos JSON: ${JSON.stringify(summaryData)}`;
     }
 
     // =========================================================================
-    // SISTEMA DE SEGURIDAD: PIN (SHA-256) + BIOMETRÍA WEBAUTHN (PASSKEYS)
-// ... existing code ... -->
+    // METAS DE AHORRO Y HÁBITOS (FUNCIONES DE MODALES Y ACCIONES)
+    // =========================================================================
+    function openDepositModal(preselectedGoalId = null) {
+      if (appState.goals.length === 0) {
+        showToast('Primero crea una meta de ahorro.', 'info');
+        openNewGoalModal();
+        return;
+      }
+      const select = document.getElementById('deposit-goal-select');
+      select.innerHTML = appState.goals.map(g => `<option value="${g.id}">${escapeHtml(g.name)} (${formatCLP(g.current)} / ${formatCLP(g.target)})</option>`).join('');
+      if (preselectedGoalId) select.value = preselectedGoalId;
+      document.getElementById('deposit-amount').value = '';
+      document.getElementById('deposit-note').value = '';
+      document.getElementById('deposit-modal').classList.remove('hidden');
+    }
+
+    function submitDeposit(e) {
+      e.preventDefault();
+      const goalId = document.getElementById('deposit-goal-select').value;
+      const amount = parseInt(document.getElementById('deposit-amount').value, 10);
+      const note = document.getElementById('deposit-note').value.trim();
+      if (isNaN(amount) || amount <= 0) return;
+
+      const goal = appState.goals.find(g => g.id === goalId);
+      if (!goal) return;
+
+      goal.current += amount;
+      appState.transactions.unshift({
+        id: 'tx-' + Date.now(),
+        date: appState.selectedDate,
+        type: 'saving',
+        desc: note || `Abono a ${goal.name}`,
+        amount,
+        category: 'Ahorro / Meta',
+        goalId: goal.id
+      });
+
+      saveState();
+      closeModal('deposit-modal');
+      renderAll();
+      showToast(`Abonados ${formatCLP(amount)} a ${goal.name}`, 'success');
+    }
+
+    function openNewGoalModal() {
+      document.getElementById('goal-modal-title').textContent = 'Nueva Meta de Ahorro';
+      document.getElementById('goal-edit-id').value = '';
+      document.getElementById('goal-name').value = '';
+      document.getElementById('goal-target').value = '';
+      document.getElementById('goal-current').value = '0';
+      document.getElementById('goal-keywords').value = '';
+      document.getElementById('goal-modal').classList.remove('hidden');
+    }
+
+    function openEditGoalModal(goalId) {
+      const goal = appState.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      document.getElementById('goal-modal-title').textContent = 'Editar Meta de Ahorro';
+      document.getElementById('goal-edit-id').value = goal.id;
+      document.getElementById('goal-name').value = goal.name;
+      document.getElementById('goal-target').value = goal.target;
+      document.getElementById('goal-current').value = goal.current;
+      document.getElementById('goal-keywords').value = (goal.keywords || []).join(', ');
+      document.getElementById('goal-modal').classList.remove('hidden');
+    }
+
+    function saveGoalForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('goal-edit-id').value;
+      const name = document.getElementById('goal-name').value.trim();
+      const target = parseInt(document.getElementById('goal-target').value, 10);
+      const current = parseInt(document.getElementById('goal-current').value, 10) || 0;
+      const keywords = document.getElementById('goal-keywords').value
+        .split(',')
+        .map(k => k.trim().toLowerCase())
+        .filter(Boolean);
+
+      if (!name || isNaN(target) || target <= 0) return;
+
+      if (editId) {
+        const goal = appState.goals.find(g => g.id === editId);
+        if (goal) {
+          goal.name = name;
+          goal.target = target;
+          goal.current = current;
+          goal.keywords = keywords;
+        }
+        showToast('Meta actualizada', 'success');
+      } else {
+        appState.goals.push({
+          id: 'goal-' + Date.now(),
+          name,
+          target,
+          current,
+          keywords
+        });
+        showToast('Nueva meta creada', 'success');
+      }
+
+      saveState();
+      closeModal('goal-modal');
+      renderAll();
+    }
+
+    function deleteGoal(goalId) {
+      const goal = appState.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      openCustomDialog({
+        title: 'Eliminar Meta',
+        message: `¿Seguro que deseas eliminar la meta "${goal.name}"?`,
+        confirmText: 'Eliminar',
+        onConfirm: () => {
+          appState.goals = appState.goals.filter(g => g.id !== goalId);
+          saveState();
+          renderAll();
+          showToast('Meta eliminada', 'info');
+        }
+      });
+    }
+
+    function toggleTxCategoryFields() {
+      const type = document.getElementById('tx-type').value;
+      const catWrap = document.getElementById('tx-category-wrapper');
+      const goalWrap = document.getElementById('tx-goal-wrapper');
+      if (type === 'saving') {
+        catWrap.classList.add('hidden');
+        goalWrap.classList.remove('hidden');
+        const select = document.getElementById('tx-goal-id');
+        select.innerHTML = appState.goals.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+      } else {
+        catWrap.classList.remove('hidden');
+        goalWrap.classList.add('hidden');
+      }
+    }
+
+    function toggleHabit(habitId) {
+      const dateStr = appState.selectedDate;
+      if (!appState.habitLogs[dateStr]) appState.habitLogs[dateStr] = [];
+      const idx = appState.habitLogs[dateStr].indexOf(habitId);
+      if (idx >= 0) {
+        appState.habitLogs[dateStr].splice(idx, 1);
+      } else {
+        appState.habitLogs[dateStr].push(habitId);
+      }
+      saveState();
+      renderHabits();
+    }
+
+    function addNewHabitPrompt() {
+      openCustomDialog({
+        title: 'Nuevo Hábito Diario',
+        message: 'Escribe el nombre del hábito que deseas medir cada día:',
+        showInput: true,
+        defaultValue: '',
+        confirmText: 'Agregar Hábito',
+        onConfirm: (val) => {
+          const name = String(val).trim();
+          if (!name) return;
+          const keywords = name.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+          appState.habits.push({
+            id: 'hab-' + Date.now(),
+            name,
+            keywords
+          });
+          saveState();
+          renderHabits();
+          showToast('Hábito agregado', 'success');
+        }
+      });
+    }
+
+    function deleteHabit(habitId) {
+      appState.habits = appState.habits.filter(h => h.id !== habitId);
+      saveState();
+      renderHabits();
+      showToast('Hábito eliminado', 'info');
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN DE FECHAS Y ARRANQUE DE LA APP
+    // =========================================================================
+    function syncDateSelectors() {
+      const monthEl = document.getElementById('month-selector');
+      const dateEl = document.getElementById('entry-date');
+      if (monthEl) monthEl.value = appState.selectedMonth;
+      if (dateEl) dateEl.value = appState.selectedDate;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDynamicPWAManifest();
+      loadState();
+      loadSecurityState();
+      syncDateSelectors();
+
+      const monthEl = document.getElementById('month-selector');
+      const dateEl = document.getElementById('entry-date');
+      const quickInput = document.getElementById('quick-ai-input');
+
+      monthEl.addEventListener('change', (e) => {
+        appState.selectedMonth = e.target.value;
+        if (!appState.selectedDate.startsWith(appState.selectedMonth)) {
+          appState.selectedDate = `${appState.selectedMonth}-01`;
+          dateEl.value = appState.selectedDate;
+        }
+        saveState();
+        renderAll();
+      });
+
+      dateEl.addEventListener('change', (e) => {
+        appState.selectedDate = e.target.value;
+        if (appState.selectedDate) {
+          appState.selectedMonth = appState.selectedDate.slice(0, 7);
+          monthEl.value = appState.selectedMonth;
+        }
+        saveState();
+        renderAll();
+      });
+
+      quickInput.addEventListener('input', () => {
+        const clearBtn = document.getElementById('clear-input-btn');
+        if (quickInput.value.trim()) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+      });
+
+      renderAll();
+
+      if (securityState.enabled && securityState.pinHash) {
+        lockAppNow();
+      }
+    });
+  </script>
+</body>
+</html>
